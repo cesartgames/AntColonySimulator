@@ -10,6 +10,8 @@
 
 Source code, configuration, project files, documentation, and intentional source assets belong in Git. Generated Binaries, Intermediate, Saved, and DerivedDataCache output is excluded by .gitignore. Review ignore behavior before adding new asset folders.
 
+The first editor launch generated DefaultEngine.ini and DefaultInput.ini with engine defaults; DefaultEngine.ini contains a local Android File Server security value. These two generated files remain on this PC and are excluded by the repository-local .git/info/exclude file, so they are not pushed. Add reviewed, project-specific, token-free configuration to version control when required.
+
 ## Git LFS
 
 The .gitattributes file routes Unreal maps and assets, models, textures, audio, and video formats through Git LFS. The repository currently has no production art or audio. The 226-byte Documentation/SourceControl/LFSVerification.png fixture verifies an LFS upload and retrieval without introducing a gameplay asset. See LFSVerification.md.
@@ -26,7 +28,7 @@ The initial commit was pushed to main and then checked with an authenticated rem
 
 ## Separate backup
 
-Approved backup root: D:\Backups\AntColonySimulator on the separate WD USB drive. Keep timestamped checkpoints; do not overwrite the only restore point. Backups include project source, configuration, documentation, .git metadata, history, and the local Git LFS object store. They exclude regenerable build output and caches.
+Approved backup root: D:\Backups\AntColonySimulator on the separate WD USB drive. Keep timestamped checkpoints; do not overwrite the only restore point. Backups include project source, committed project configuration, documentation, .git metadata, history, and the local Git LFS object store. They exclude regenerable build output and caches. The editor-generated local DefaultEngine.ini and DefaultInput.ini files are omitted and can be regenerated on restore.
 
 Verified checkpoints are listed in Documentation/PROGRESS.md. A checkpoint is considered verified only after confirming its files, SHA-256 hashes, repository metadata, and restore instructions. No destructive restore test is performed on the active project.
 

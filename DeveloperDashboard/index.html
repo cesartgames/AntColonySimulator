@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ant Colony Simulator — Developer Dashboard</title>
+<style>
+:root{color-scheme:dark;--bg:#111814;--panel:#1a241e;--panel2:#202d25;--line:#34453a;--text:#ecf2e8;--muted:#a8b5a8;--lime:#c8e06e;--amber:#f1bd64;--red:#f17f70;--blue:#85c7ce;--green:#8bd2a0;--shadow:0 12px 32px #0005}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#263a2d 0,transparent 44%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1320px;margin:0 auto;padding:28px 22px 64px}header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px}
+.eyebrow{color:var(--lime);font-size:12px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;line-height:1.08;margin:8px 0}
+h2{font-size:19px;margin:0 0 14px;letter-spacing:-.02em}
+h3{font-size:15px;margin:0 0 8px}p{margin:6px 0;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--muted);font-size:12px}
+.grid{display:grid;gap:14px}.hero{grid-template-columns:1.35fr .8fr .8fr;margin-bottom:16px}
+.card{background:linear-gradient(145deg,#1e2a22,#172019);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.metric{font-size:34px;font-weight:760;letter-spacing:-.045em}.metric small{font-size:15px;color:var(--muted);font-weight:500;letter-spacing:0}
+.bar{height:9px;background:#0e1510;border-radius:99px;overflow:hidden;margin:12px 0 8px;border:1px solid #344238}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#94bd5f,var(--lime));border-radius:99px;transition:width .4s}
+.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:repeat(3,1fr)}.phase-grid{grid-template-columns:repeat(3,1fr)}
+.phase{background:#18221b;border:1px solid var(--line);border-radius:12px;padding:13px}
+.phase-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.phase-title{font-weight:650}.phase small,.small{color:var(--muted);font-size:12px}
+.pill{font-size:10px;text-transform:uppercase;letter-spacing:.08em;border-radius:999px;padding:4px 7px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
+.pill.complete{color:var(--green);border-color:#4e815b}.pill.awaiting_approval{color:var(--amber);border-color:#796638}.pill.in_progress,.pill.testing{color:var(--blue);border-color:#426c73}.pill.failed,.pill.blocked{color:var(--red);border-color:#854d46}
+.task-list{display:grid;gap:9px}.task{padding:10px 12px;background:#141c17;border:1px solid #2d3b31;border-radius:10px}
+.task strong{display:block;font-weight:600}.task .evidence{font-size:12px;color:var(--muted);margin-top:2px}
+.agent{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #2b392f}.agent:last-child{border:0;padding-bottom:0}.agent-name{font-weight:650}.agent-focus{color:var(--muted);font-size:12px}.agent-pct{color:var(--lime);font-weight:700;white-space:nowrap}
+.status-grid{grid-template-columns:repeat(3,1fr)}.status-card{border:1px solid var(--line);background:#151e18;border-radius:12px;padding:13px}
+.status-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.status-value{font-weight:750;margin:5px 0}.pass{color:var(--green)}.not-verified{color:var(--amber)}
+ul.compact{margin:6px 0 0;padding-left:18px;color:var(--muted)}li{margin:4px 0}
+footer{margin-top:18px;color:var(--muted);font-size:12px}
+a{color:var(--lime)}.section{margin-top:16px}.gate{border-color:#74623c;background:linear-gradient(145deg,#332a17,#1d2119)}
+@media(max-width:900px){.hero,.two{grid-template-columns:1fr 1fr}.phase-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){main{padding:18px 13px 40px}header{display:block}.hero,.two,.three,.phase-grid,.status-grid{grid-template-columns:1fr}.card{padding:15px}.metric{font-size:29px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="eyebrow">Development dashboard / Phase 0</div><h1>Ant Colony Simulator</h1><div id="phaseGate" class="badge">Loading project state…</div></div>
+  <div class="badge" id="updated"></div>
+</header>
+<section class="grid hero">
+  <div class="card"><div class="eyebrow">Overall tracked tasks</div><div class="metric"><span id="overallPct">—</span><small> verified checklist completion</small></div><div class="bar"><div class="fill" id="overallBar"></div></div><div class="small" id="taskCount"></div><p id="method"></p></div>
+  <div class="card"><div class="eyebrow">Current phase</div><div class="metric" id="phasePct">—</div><p id="phaseName"></p></div>
+  <div class="card"><div class="eyebrow">Gameplay tasks</div><div class="metric"><span id="gameplayPct">—</span><small> complete</small></div><p id="gameplayText">No gameplay implementation has started.</p></div>
+</section>
+<section class="card section"><h2>Phase roadmap</h2><div id="phases" class="grid phase-grid"></div></section>
+<section class="grid two section">
+  <div class="card"><h2>Current task board</h2><div class="grid two">
+    <div><h3>In progress</h3><div id="inProgress" class="task-list"></div></div>
+    <div><h3>Testing</h3><div id="testing" class="task-list"></div></div>
+    <div><h3>Failed or blocked</h3><div id="failed" class="task-list"></div></div>
+    <div><h3>Completed in Phase 0</h3><div id="completed" class="task-list"></div></div>
+  </div></div>
+  <div class="card"><h2>Agents and activity</h2><div id="agents"></div></div>
+</section>
+<section class="card section"><h2>Build and verification</h2><div id="checks" class="grid status-grid"></div></section>
+<section class="grid two section">
+  <div class="card"><h2>Git, remote, and backups</h2><p id="gitInfo"></p><p id="backupInfo"></p><p id="backupSchedule"></p></div>
+  <div class="card"><h2>Issues and next gate</h2><h3>Active issues</h3><div id="activeIssues"></div><h3 style="margin-top:14px">Resolved during Phase 0</h3><div id="resolvedIssues"></div><div class="card gate section"><strong>Approval gate</strong><p id="approval"></p></div></div>
+</section>
+<footer id="dataSource">This dashboard is a local snapshot. Open index.html directly; refresh after the project progress files are updated.</footer>
+</main>
+<script id="progress-data" type="application/json">{
+    "schemaVersion":  1,
+    "updatedAt":  "2026-12-10",
+    "project":  {
+                    "name":  "Ant Colony Simulator",
+                    "currentPhase":  "Phase 0 — Project Foundation complete",
+                    "phaseGate":  "Awaiting explicit user approval before Phase 1. No gameplay implementation will start until that approval.",
+                    "gameplayImplementation":  "Not started",
+                    "progressMethod":  "Overall and phase percentages are completed checklist items divided by tracked checklist items. Items are equally counted, not effort-weighted. The metric is transparent but is not an estimate of work hours.",
+                    "totalTrackedTasks":  53,
+                    "completedTrackedTasks":  13,
+                    "overallPercent":  25,
+                    "gameplayTaskPercent":  0,
+                    "remainingWorkEstimate":  "Not estimated; gameplay scope requires prototypes and representative profiling."
+                },
+    "phases":  [
+                   {
+                       "id":  "P0",
+                       "name":  "Phase 0 Ã¢â‚¬â€ Project Foundation",
+                       "status":  "complete",
+                       "tasks":  [
+                                     {
+                                         "id":  "p0-1",
+                                         "name":  "Inspect hardware, storage, operating system, and installed development tools",
+                                         "status":  "complete",
+                                         "evidence":  "Inventory recorded; external WD drive identified as a separate physical disk."
+                                     },
+                                     {
+                                         "id":  "p0-2",
+                                         "name":  "Verify Unreal, Visual Studio, MSVC, Windows SDK, Git, and Git LFS",
+                                         "status":  "complete",
+                                         "evidence":  "UE 5.8.4 project build and load passed; MSVC 14.50.35717 and SDK 10.0.26100.0 used."
+                                     },
+                                     {
+                                         "id":  "p0-3",
+                                         "name":  "Configure local Git, ignore rules, and Git LFS attributes",
+                                         "status":  "complete",
+                                         "evidence":  "Source PNG/TGA and OBJ exclusions corrected; Unreal-generated folders remain ignored."
+                                     },
+                                     {
+                                         "id":  "p0-4",
+                                         "name":  "Create the initial repository commit",
+                                         "status":  "complete",
+                                         "evidence":  "Commit afede07 created on main."
+                                     },
+                                     {
+                                         "id":  "p0-5",
+                                         "name":  "Connect the private GitHub remote and synchronize main",
+                                         "status":  "complete",
+                                         "evidence":  "Authenticated push succeeded; remote main matched local before Phase 0 documentation update."
+                                     },
+                                     {
+                                         "id":  "p0-6",
+                                         "name":  "Verify an LFS object upload and fresh-clone retrieval",
+                                         "status":  "complete",
+                                         "evidence":  "226-byte PNG uploaded; fresh clone hash matched and git lfs fsck passed."
+                                     },
+                                     {
+                                         "id":  "p0-7",
+                                         "name":  "Configure and verify separate timestamped backups",
+                                         "status":  "complete",
+                                         "evidence":  "Approved D: WD USB backup root; checkpoints include .git and LFS storage with hash verification."
+                                     },
+                                     {
+                                         "id":  "p0-8",
+                                         "name":  "Create the empty Unreal C++ project foundation",
+                                         "status":  "complete",
+                                         "evidence":  "UE 5.8 project file, targets, module, config, and Content root placeholder."
+                                     },
+                                     {
+                                         "id":  "p0-9",
+                                         "name":  "Compile the Unreal Editor target",
+                                         "status":  "complete",
+                                         "evidence":  "AntColonySimulatorEditor Win64 Development build succeeded."
+                                     },
+                                     {
+                                         "id":  "p0-10",
+                                         "name":  "Launch and initialize the blank project",
+                                         "status":  "complete",
+                                         "evidence":  "UE 5.8.4 initialized the project; no gameplay implemented."
+                                     },
+                                     {
+                                         "id":  "p0-11",
+                                         "name":  "Document architecture, coding standards, and roadmap",
+                                         "status":  "complete",
+                                         "evidence":  "Lead overview and three specialist architecture proposals recorded."
+                                     },
+                                     {
+                                         "id":  "p0-12",
+                                         "name":  "Define agent roles, workflow, and progress reporting",
+                                         "status":  "complete",
+                                         "evidence":  "Lead, Gameplay, World, UI/Visual, and QA/Performance instructions created."
+                                     },
+                                     {
+                                         "id":  "p0-13",
+                                         "name":  "Publish the progress dashboard and Phase 0 report",
+                                         "status":  "complete",
+                                         "evidence":  "Dashboard and progress report validated, final checkpoint hash-verified, and closeout commit pushed to origin/main."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P1",
+                       "name":  "Phase 1 Ã¢â‚¬â€ First Playable Prototype",
+                       "status":  "awaiting_approval",
+                       "tasks":  [
+                                     {
+                                         "id":  "p1-1",
+                                         "name":  "Create the woodland clearing",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-2",
+                                         "name":  "Build the basic surface environment",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-3",
+                                         "name":  "Implement playable ant movement",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-4",
+                                         "name":  "Implement the strategic colony camera",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-5",
+                                         "name":  "Implement direct ant control",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-6",
+                                         "name":  "Add ant selection",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-7",
+                                         "name":  "Add the nest entrance",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p1-8",
+                                         "name":  "Verify launch and direct control in gameplay",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P2",
+                       "name":  "Phase 2 Ã¢â‚¬â€ Ant AI and Colony Management",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p2-1",
+                                         "name":  "Add worker and soldier ants",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p2-2",
+                                         "name":  "Implement navigation",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p2-3",
+                                         "name":  "Implement resource gathering",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p2-4",
+                                         "name":  "Add job assignments",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p2-5",
+                                         "name":  "Add population and resource UI",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P3",
+                       "name":  "Phase 3 Ã¢â‚¬â€ Underground Colony",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p3-1",
+                                         "name":  "Implement digging",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p3-2",
+                                         "name":  "Build tunnels and chambers",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p3-3",
+                                         "name":  "Add queen, eggs, and larvae",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p3-4",
+                                         "name":  "Add storage",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p3-5",
+                                         "name":  "Implement colony growth",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P4",
+                       "name":  "Phase 4 Ã¢â‚¬â€ Insect Ecosystem",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p4-1",
+                                         "name":  "Add insect species and AI",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p4-2",
+                                         "name":  "Add neutral wildlife",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p4-3",
+                                         "name":  "Implement ecosystem interactions",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p4-4",
+                                         "name":  "Implement territory behaviors",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P5",
+                       "name":  "Phase 5 Ã¢â‚¬â€ Combat and Defense",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p5-1",
+                                         "name":  "Implement attacks, health, and damage",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p5-2",
+                                         "name":  "Add group commands",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p5-3",
+                                         "name":  "Implement swarm combat",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p5-4",
+                                         "name":  "Implement raids and colony defense",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P6",
+                       "name":  "Phase 6 Ã¢â‚¬â€ Open World",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p6-1",
+                                         "name":  "Add additional biomes",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p6-2",
+                                         "name":  "Expand exploration and resources",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p6-3",
+                                         "name":  "Add rival colonies and territory",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p6-4",
+                                         "name":  "Add environmental events",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P7",
+                       "name":  "Phase 7 Ã¢â‚¬â€ Progression",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p7-1",
+                                         "name":  "Add specialized ant species",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p7-2",
+                                         "name":  "Implement evolution",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p7-3",
+                                         "name":  "Add research and upgrades",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p7-4",
+                                         "name":  "Add farming and seasons",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   },
+                   {
+                       "id":  "P8",
+                       "name":  "Phase 8 Ã¢â‚¬â€ Polish and Optimization",
+                       "status":  "not_started",
+                       "tasks":  [
+                                     {
+                                         "id":  "p8-1",
+                                         "name":  "Create and integrate final models and textures",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p8-2",
+                                         "name":  "Polish animation, lighting, visual effects, and audio",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p8-3",
+                                         "name":  "Complete menus and save/load",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p8-4",
+                                         "name":  "Complete graphics settings and display support",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p8-5",
+                                         "name":  "Optimize from profiling and fix bugs",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     },
+                                     {
+                                         "id":  "p8-6",
+                                         "name":  "Perform final gameplay verification",
+                                         "status":  "not_started",
+                                         "evidence":  "Not started; requires Phase 0 approval."
+                                     }
+                                 ]
+                   }
+               ],
+    "agents":  [
+                   {
+                       "name":  "Lead Developer",
+                       "role":  "Main coordinator",
+                       "status":  "Phase 0 complete; awaiting approval gate",
+                       "progressPercent":  100,
+                       "activity":  "Integrated architecture, project foundation, verification, documentation, Git/LFS, and backup evidence.",
+                       "report":  "Root Phase 0 closeout."
+                   },
+                   {
+                       "name":  "Gameplay Engineer",
+                       "role":  "Gameplay architecture specialist",
+                       "status":  "Assignment complete",
+                       "progressPercent":  100,
+                       "activity":  "Drafted gameplay ownership, simulation tiers, commands, navigation, player control, persistence, and open decisions.",
+                       "report":  "Documentation/Architecture/GameplayArchitecture.md; no gameplay implementation or tests."
+                   },
+                   {
+                       "name":  "World and Ecosystem Engineer",
+                       "role":  "World architecture specialist",
+                       "status":  "Assignment complete",
+                       "progressPercent":  100,
+                       "activity":  "Drafted world, biome, nest, environment, ecosystem, streaming, and validation boundaries.",
+                       "report":  "Documentation/Architecture/WorldArchitecture.md; no gameplay implementation or engine tests."
+                   },
+                   {
+                       "name":  "UI and Visual Engineer",
+                       "role":  "Presentation architecture specialist",
+                       "status":  "Assignment complete",
+                       "progressPercent":  100,
+                       "activity":  "Drafted camera modes, input, HUD, ultrawide layout, settings, accessibility, and validation plan.",
+                       "report":  "Documentation/Architecture/PresentationArchitecture.md; no gameplay implementation or tests."
+                   },
+                   {
+                       "name":  "QA and Performance Engineer",
+                       "role":  "Verification specialist",
+                       "status":  "Role defined; no gameplay assignment",
+                       "progressPercent":  100,
+                       "activity":  "No gameplay systems exist to QA. Lead performed the minimal Phase 0 build, project-load, LFS, and progress-data checks.",
+                       "report":  "Agents/QAPerformanceEngineer.md; gameplay and performance verification remain NOT VERIFIED."
+                   }
+               ],
+    "verification":  {
+                         "build":  {
+                                       "status":  "PASS",
+                                       "target":  "AntColonySimulatorEditor Win64 Development",
+                                       "engine":  "Unreal Engine 5.8.4",
+                                       "compiler":  "MSVC 14.50.35717",
+                                       "sdk":  "Windows SDK 10.0.26100.0",
+                                       "durationSeconds":  32.65
+                                   },
+                         "projectLaunch":  {
+                                               "status":  "PASS",
+                                               "details":  "Blank project reached Unreal Engine 5.8.4 initialization with NullRHI; the Content directory warning was resolved with Content/.gitkeep."
+                                           },
+                         "lfsRoundTrip":  {
+                                              "status":  "PASS",
+                                              "details":  "226-byte PNG uploaded to GitHub LFS, retrieved in a fresh clone, SHA-256 matched, PNG dimensions validated, and git lfs fsck passed."
+                                          },
+                         "gitRemote":  {
+                                           "status":  "PASS",
+                                           "details":  "Authenticated GitHub access succeeded; main was pushed and remote refs matched. Repository was created private by the owner."
+                                       },
+                         "automatedGameplayTests":  {
+                                                        "status":  "NOT VERIFIED",
+                                                        "details":  "No gameplay systems or automated gameplay tests exist in Phase 0."
+                                                    },
+                         "gameplayVerification":  {
+                                                      "status":  "NOT VERIFIED",
+                                                      "details":  "No playable gameplay has been implemented."
+                                                  },
+                         "performance":  {
+                                             "status":  "NOT VERIFIED",
+                                             "details":  "No representative gameplay scene exists; 3440x1440 at 60 FPS remains a goal, not a measured result."
+                                         }
+                     },
+    "git":  {
+                "branch":  "main",
+                "remote":  "https://github.com/cesartgames/AntColonySimulator.git",
+                "synchronization":  "Phase 0 closeout commit is pushed; origin/main matches the local closeout HEAD.",
+                "status":  "Clean after the final closeout push.",
+                "lfs":  "Local patterns and remote round-trip verified with a 226-byte PNG fixture."
+            },
+    "backup":  {
+                   "status":  "Verified post-commit checkpoint; copied project source, committed configuration, documentation, .git history, and LFS object storage. Regenerable outputs and local generated config are excluded.",
+                   "root":  "D:\\Backups\\AntColonySimulator",
+                   "drive":  "D: WD Game Drive (USB), separate physical disk from C:",
+                   "freeSpaceAtInspectionGB":  1798.7,
+                   "restoreTest":  "Documented; no destructive restore was run on the active project.",
+                   "automation":  "No scheduled backup task configured.",
+                   "latestPath":  "D:\\Backups\\AntColonySimulator\\checkpoint_20261210-100020"
+               },
+    "issues":  {
+                   "active":  [
+
+                              ],
+                   "resolved":  [
+                                    "Initial Unreal target settings used legacy build defaults; changed to UE 5.8 V7 settings.",
+                                    "An existing editor Live Coding session prevented the first target build; the test editor session was closed before the successful build.",
+                                    "Blank project startup warned that Content was missing; added Content/.gitkeep and verified project initialization again."
+                                ]
+               },
+    "performanceMeasurements":  [
+
+                                ],
+    "backupCheckpoints":  [
+                              "D:\\Backups\\AntColonySimulator\\checkpoint_20261208-193617",
+                              "D:\\Backups\\AntColonySimulator\\checkpoint_20261208-193703",
+                              "D:\\Backups\\AntColonySimulator\\checkpoint_20261210-092157",
+                              "D:\\Backups\\AntColonySimulator\\checkpoint_20261210-092258",
+                              "D:\\Backups\\AntColonySimulator\\checkpoint_20261210-100020"
+                          ]
+}</script>
+<script>
+(function(){
+  const embedded=JSON.parse(document.getElementById('progress-data').textContent);
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s);
+  const allTasks=d=>d.phases.flatMap(p=>p.tasks.map(t=>Object.assign({phase:p.name},t)));
+  function card(title,status,detail){
+    const cls=status==='PASS'?'pass':status==='NOT VERIFIED'?'not-verified':'';
+    return '<div class="status-card"><div class="status-label">'+esc(title)+'</div><div class="status-value '+cls+'">'+esc(status)+'</div><div class="small">'+esc(detail)+'</div></div>';
+  }
+  function taskEl(t){
+    return '<div class="task"><strong>'+esc(t.name)+'</strong><div class="evidence">'+esc(t.evidence)+'</div></div>';
+  }
+  function render(d){
+    const tasks=allTasks(d), done=tasks.filter(t=>t.status==='complete').length;
+    const percent=tasks.length?Math.round(done/tasks.length*100):0;
+    const p0=d.phases.find(p=>p.id==='P0'), p0Done=p0.tasks.filter(t=>t.status==='complete').length;
+    const p0Pct=Math.round(p0Done/p0.tasks.length*100);
+    const gameplay=tasks.filter(t=>t.phase.indexOf('Phase 0')!==0);
+    const gameplayDone=gameplay.filter(t=>t.status==='complete').length;
+    const gameplayPct=gameplay.length?Math.round(gameplayDone/gameplay.length*100):0;
+    $('overallPct').textContent=percent+'%';
+    $('overallBar').style.width=percent+'%';
+    $('taskCount').textContent=done+' of '+tasks.length+' tracked checklist items complete';
+    $('method').textContent=d.project.progressMethod;
+    $('phasePct').textContent=p0Pct+'%';
+    $('phaseName').textContent=p0.name+' ('+p0Done+'/'+p0.tasks.length+' tasks)';
+    $('gameplayPct').textContent=gameplayPct+'%';
+    $('gameplayText').textContent='No gameplay code has been implemented. Phase 1 is waiting for approval.';
+    $('phaseGate').textContent=d.project.phaseGate;
+    $('updated').textContent='Updated '+esc(d.updatedAt);
+    $('phases').innerHTML=d.phases.map(p=>{
+      const n=p.tasks.filter(t=>t.status==='complete').length;
+      const pct=p.tasks.length?Math.round(n/p.tasks.length*100):0;
+      return '<div class="phase"><div class="phase-top"><div class="phase-title">'+esc(p.name)+'</div><span class="pill '+esc(p.status)+'">'+esc(p.status.replace('_',' '))+'</span></div><div class="bar"><div class="fill" style="width:'+pct+'%"></div></div><small>'+n+'/'+p.tasks.length+' tasks · '+pct+'%</small></div>';
+    }).join('');
+    const s=tasks.filter(t=>t.phase.indexOf('Phase 0')===0);
+    const list=(arr,id,empty)=>{$(id).innerHTML=arr.length?arr.map(taskEl).join(''):'<div class="small">'+empty+'</div>';};
+    list(s.filter(t=>t.status==='in_progress'),'inProgress','No active implementation task.');
+    list(s.filter(t=>t.status==='testing'),'testing','No task is currently in test.');
+    list(s.filter(t=>t.status==='failed'||t.status==='blocked'),'failed','No active failures or blocked tasks.');
+    list(s.filter(t=>t.status==='complete'),'completed','No Phase 0 tasks completed yet.');
+    $('agents').innerHTML=d.agents.map(a=>'<div class="agent"><div><div class="agent-name">'+esc(a.name)+'</div><div class="agent-focus">'+esc(a.activity)+'<br>'+esc(a.report)+'</div></div><div class="agent-pct">'+esc(a.progressPercent)+'%</div></div>').join('');
+    const v=d.verification;
+    $('checks').innerHTML=[
+      card('C++ build',v.build.status,v.build.target+' · '+v.build.compiler+' · '+v.build.sdk),
+      card('Project launch',v.projectLaunch.status,v.projectLaunch.details),
+      card('Git LFS round-trip',v.lfsRoundTrip.status,v.lfsRoundTrip.details),
+      card('Remote synchronization',v.gitRemote.status,v.gitRemote.details),
+      card('Gameplay tests',v.automatedGameplayTests.status,v.automatedGameplayTests.details),
+      card('3440×1440 performance',v.performance.status,v.performance.details)
+    ].join('');
+    $('gitInfo').textContent='Git: '+d.git.branch+' · '+d.git.synchronization+' · '+d.git.lfs;
+    $('backupInfo').textContent='Backup: '+d.backup.status+' Root: '+d.backup.root+' ('+d.backup.drive+'). Latest verified checkpoint: '+(d.backup.latestPath||'not recorded');
+    $('backupSchedule').textContent='Automation: '+d.backup.automation+' Restore: '+d.backup.restoreTest;
+    const active=d.issues.active, resolved=d.issues.resolved;
+    $('activeIssues').innerHTML=active.length?'<ul class="compact">'+active.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>None recorded.</p>';
+    $('resolvedIssues').innerHTML=resolved.length?'<ul class="compact">'+resolved.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>None recorded.</p>';
+    $('approval').textContent=d.project.phaseGate+' Remaining-work estimate: '+d.project.remainingWorkEstimate;
+  }
+  render(embedded);
+  fetch('./progress.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('JSON unavailable');return r.json();}).then(render).catch(()=>{$('dataSource').textContent='Using the embedded snapshot so this dashboard also works from file://. Refresh after the dashboard and progress files are updated.';});
+})();
+</script>
+</body>
+</html>
